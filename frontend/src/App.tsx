@@ -15,7 +15,7 @@ import { useTelemetry } from './hooks/useTelemetry';
 import { formatLocal, formatUtc, formatUtcTime } from './utils/format';
 
 export function App({ api }: { api?: TelemetryApi }) {
-  const t = useTelemetry(api);
+  const telemetry = useTelemetry(api);
   const [pendingDelete, setPendingDelete] = useState<TelemetryReading | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -24,8 +24,8 @@ export function App({ api }: { api?: TelemetryApi }) {
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   const contentRef = useRef<HTMLElement>(null);
 
-  const hasRows = t.rows.length > 0;
-  const showSpinner = t.phase === 'loading' && !hasRows;
+  const hasRows = telemetry.rows.length > 0;
+  const showSpinner = telemetry.phase === 'loading' && !hasRows;
 
   useEffect(() => {
     if (!notice) return;
@@ -40,7 +40,7 @@ export function App({ api }: { api?: TelemetryApi }) {
 
   async function addReading(input: CreateTelemetry) {
     try {
-      await t.create(input);
+      await telemetry.create(input);
       setFormOpen(false);
       setNotice({ text: `Added ${input.satelliteId}` });
     } catch (err) {
@@ -50,12 +50,12 @@ export function App({ api }: { api?: TelemetryApi }) {
   }
 
   function retry() {
-    t.reload();
+    telemetry.reload();
     contentRef.current?.focus();
   }
 
   function resetFilters() {
-    t.resetFilters();
+    telemetry.resetFilters();
     setFilterKey((k) => k + 1);
     contentRef.current?.focus();
   }
@@ -65,7 +65,7 @@ export function App({ api }: { api?: TelemetryApi }) {
     setDeleting(true);
     setDeleteError(null);
     try {
-      await t.remove(pendingDelete.id);
+      await telemetry.remove(pendingDelete.id);
       flushSync(() => setPendingDelete(null));
       contentRef.current?.focus();
     } catch (err) {
@@ -86,30 +86,36 @@ export function App({ api }: { api?: TelemetryApi }) {
 
       <main className="layout">
         <section ref={contentRef} tabIndex={-1} className="content" aria-label="Telemetry readings">
-          {t.error && <ErrorBanner error={t.error} hasData={hasRows} onRetry={retry} />}
+          {telemetry.error && <ErrorBanner error={telemetry.error} hasData={hasRows} onRetry={retry} />}
 
           <div className="card">
             <div className="toolbar">
               <FiltersBar
                 key={filterKey}
-                satelliteId={t.query.satelliteId}
-                status={t.query.status}
-                onSatelliteChange={t.setSatelliteFilter}
-                onStatusChange={t.setStatusFilter}
+                satelliteId={telemetry.query.satelliteId}
+                status={telemetry.query.status}
+                onSatelliteChange={telemetry.setSatelliteFilter}
+                onStatusChange={telemetry.setStatusFilter}
               />
               <div className="meta">
                 <span role="status" className="notice">
                   {notice?.text}
                 </span>
-                {t.lastUpdated && (
+                {telemetry.lastUpdated && (
                   <span>
                     Last updated{' '}
-                    <time dateTime={t.lastUpdated} title={`Local: ${formatLocal(t.lastUpdated)}`}>
-                      {formatUtcTime(t.lastUpdated.slice(0, 19) + 'Z')}
+                    <time dateTime={telemetry.lastUpdated} title={`Local: ${formatLocal(telemetry.lastUpdated)}`}>
+                      {formatUtcTime(telemetry.lastUpdated.slice(0, 19) + 'Z')}
                     </time>
                   </span>
                 )}
-                <button type="button" className="icon-btn" title="Refresh" aria-label="Refresh" onClick={t.reload}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Refresh"
+                  aria-label="Refresh"
+                  onClick={telemetry.reload}
+                >
                   <RefreshIcon />
                 </button>
                 <button type="button" className="btn btn-primary btn-small" onClick={openForm}>
@@ -124,22 +130,24 @@ export function App({ api }: { api?: TelemetryApi }) {
                 <Spinner label="Loading telemetry…" />
               ) : hasRows ? (
                 <TelemetryTable
-                  rows={t.rows}
-                  sortBy={t.query.sortBy}
-                  order={t.query.order}
-                  busy={t.phase === 'loading'}
-                  onSort={t.toggleSort}
+                  rows={telemetry.rows}
+                  sortBy={telemetry.query.sortBy}
+                  order={telemetry.query.order}
+                  busy={telemetry.phase === 'loading'}
+                  onSort={telemetry.toggleSort}
                   onDelete={(r) => {
                     setDeleteError(null);
                     setPendingDelete(r);
                   }}
                 />
-              ) : t.phase === 'ready' ? (
+              ) : telemetry.phase === 'ready' ? (
                 <div className="empty">
                   <p>
-                    {t.query.satelliteId || t.query.status ? 'No readings match these filters.' : 'No readings yet.'}
+                    {telemetry.query.satelliteId || telemetry.query.status
+                      ? 'No readings match these filters.'
+                      : 'No readings yet.'}
                   </p>
-                  {(t.query.satelliteId || t.query.status) && (
+                  {(telemetry.query.satelliteId || telemetry.query.status) && (
                     <button type="button" className="btn" onClick={resetFilters}>
                       Reset filters
                     </button>
@@ -148,18 +156,18 @@ export function App({ api }: { api?: TelemetryApi }) {
               ) : null}
             </div>
 
-            {t.phase === 'loading' && hasRows && (
+            {telemetry.phase === 'loading' && hasRows && (
               <span className="visually-hidden" role="status">
                 Updating…
               </span>
             )}
 
-            {t.pagination && hasRows && (
+            {telemetry.pagination && hasRows && (
               <Pagination
-                pagination={t.pagination}
-                requestedPage={t.phase === 'loading' ? t.query.page : t.pagination.page}
-                onPage={t.setPage}
-                onPageSize={t.setPageSize}
+                pagination={telemetry.pagination}
+                requestedPage={telemetry.phase === 'loading' ? telemetry.query.page : telemetry.pagination.page}
+                onPage={telemetry.setPage}
+                onPageSize={telemetry.setPageSize}
               />
             )}
           </div>

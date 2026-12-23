@@ -31,6 +31,7 @@ export const SEED: TelemetryReading[] = [
 
 export let store: TelemetryReading[] = [];
 export const requests: URL[] = [];
+let nextId = 1;
 
 export function resetStore(rows: TelemetryReading[] = SEED) {
   store = rows.map((r) => ({ ...r }));
@@ -75,7 +76,7 @@ export const handlers = [
         { status: 409 },
       );
     }
-    const created = { id: `n${store.length + 1}`, ...body };
+    const created = { id: `n${nextId++}`, ...body };
     store.push(created);
     return HttpResponse.json(created, { status: 201 });
   }),

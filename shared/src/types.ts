@@ -1,25 +1,28 @@
-import type { TelemetryStatus } from './schemas';
+import { z } from 'zod';
+import { STATUSES } from './schemas';
 
-export interface TelemetryReading {
-  id: string;
-  satelliteId: string;
-  timestamp: string;
-  altitude: number;
-  velocity: number;
-  status: TelemetryStatus;
-}
+export const telemetryReadingSchema = z.object({
+  id: z.string(),
+  satelliteId: z.string(),
+  timestamp: z.iso.datetime(),
+  altitude: z.number(),
+  velocity: z.number(),
+  status: z.enum(STATUSES),
+});
 
-export interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
+export const telemetryPageSchema = z.object({
+  data: z.array(telemetryReadingSchema),
+  pagination: z.object({
+    page: z.number(),
+    limit: z.number(),
+    total: z.number(),
+    totalPages: z.number(),
+  }),
+});
 
-export interface TelemetryPage {
-  data: TelemetryReading[];
-  pagination: Pagination;
-}
+export type TelemetryReading = z.output<typeof telemetryReadingSchema>;
+export type TelemetryPage = z.output<typeof telemetryPageSchema>;
+export type Pagination = TelemetryPage['pagination'];
 
 export interface FieldError {
   field: string;

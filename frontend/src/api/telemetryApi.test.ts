@@ -12,7 +12,7 @@ describe('telemetryApi', () => {
         return HttpResponse.json({ data: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } });
       }),
     );
-    await listTelemetry({ ...initialState.query, satelliteId: '  ISS ' });
+    await listTelemetry({ ...initialState.query, satelliteId: 'ISS' });
     expect(Object.fromEntries(seen!.searchParams)).toEqual({
       page: '1',
       limit: '10',
@@ -30,6 +30,15 @@ describe('telemetryApi', () => {
   it('reports an unreadable success response as unreachable', async () => {
     server.use(http.get('*/api/telemetry', () => HttpResponse.html('<html></html>')));
     await expect(listTelemetry(initialState.query)).rejects.toMatchObject({ kind: 'network' });
+  });
+
+  it.each([
+    ['an empty object', () => HttpResponse.json({})],
+    ['a reading with a missing field', () => HttpResponse.json({ data: [{ id: 'r1' }], pagination: {} })],
+    ['no content', () => new HttpResponse(null, { status: 204 })],
+  ])('rejects a success response with %s', async (_name, respond) => {
+    server.use(http.get('*/api/telemetry', respond));
+    await expect(listTelemetry(initialState.query)).rejects.toMatchObject({ message: 'Unexpected response format' });
   });
 
   it("carries the server's error code, message and status", async () => {

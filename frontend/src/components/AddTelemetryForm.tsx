@@ -12,10 +12,10 @@ const EMPTY: Values = { satelliteId: '', timestamp: '', altitude: '', velocity: 
 
 // Text inputs, because type="number" accepts "1e5" and hides half-typed values.
 // Anything that isn't a plain decimal stays a string, so the schema rejects it.
-function toNumber(text: string): number | string | undefined {
+function parseDecimalInput(text: string): number | string | undefined {
   const t = text.trim();
   if (t === '') return undefined;
-  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : t;
+  return /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(t) ? Number(t) : t;
 }
 
 function firstErrors(list: { field: string; message: string }[]): Errors {
@@ -55,8 +55,8 @@ export function AddTelemetryForm({ onCreate, onCancel }: Props) {
     const parsed = createTelemetrySchema.safeParse({
       satelliteId: values.satelliteId,
       timestamp: values.timestamp,
-      altitude: toNumber(values.altitude),
-      velocity: toNumber(values.velocity),
+      altitude: parseDecimalInput(values.altitude),
+      velocity: parseDecimalInput(values.velocity),
       status: values.status || undefined,
     });
     if (!parsed.success) {

@@ -1,10 +1,13 @@
-import type {
-  CreateTelemetry,
-  ErrorBody,
-  SortField,
-  TelemetryPage,
-  TelemetryReading,
-  TelemetryStatus,
+import { z } from 'zod';
+import {
+  telemetryPageSchema,
+  telemetryReadingSchema,
+  type CreateTelemetry,
+  type ErrorBody,
+  type SortField,
+  type TelemetryPage,
+  type TelemetryReading,
+  type TelemetryStatus,
 } from '@telemetry/shared';
 
 export const REQUEST_TIMEOUT_MS = 8000;
@@ -31,24 +34,31 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   const url = new URL(`/api${path}`, window.location.origin);
 
   let res: Response;
+  let data: unknown;
   try {
     res = await fetch(url, {
       ...init,
       signal,
       headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
     });
-    if (res.status === 204) return undefined as T;
-    if (res.ok) return (await res.json()) as T;
+    if (res.ok && res.status !== 204) data = await res.json();
   } catch (err) {
     if (init.signal?.aborted) throw err;
     if (timeout.aborted) throw new ApiError('timeout', 'The telemetry server took too long to respond.');
     throw new ApiError('network', UNREACHABLE);
+  }
+
+  // Checked here, so a response with the wrong shape shows an error instead of crashing the page.
+  if (res.ok) {
+    const parsed = schema.safeParse(data);
+    if (parsed.success) return parsed.data;
+    throw new ApiError('http', 'Unexpected response format', res.status);
   }
 
   const body = (await res.json().catch(() => null)) as ErrorBody | null;
@@ -65,17 +75,17 @@ export function listTelemetry(query: Query, signal?: AbortSignal): Promise<Telem
     sortBy: query.sortBy,
     order: query.order,
   });
-  if (query.satelliteId.trim()) params.set('satelliteId', query.satelliteId.trim());
+  if (query.satelliteId) params.set('satelliteId', query.satelliteId);
   if (query.status) params.set('status', query.status);
-  return request(`/telemetry?${params}`, { signal });
+  return request(`/telemetry?${params}`, telemetryPageSchema, { signal });
 }
 
 export function createTelemetry(input: CreateTelemetry): Promise<TelemetryReading> {
-  return request('/telemetry', { method: 'POST', body: JSON.stringify(input) });
+  return request('/telemetry', telemetryReadingSchema, { method: 'POST', body: JSON.stringify(input) });
 }
 
 export function deleteTelemetry(id: string): Promise<void> {
-  return request(`/telemetry/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  return request(`/telemetry/${encodeURIComponent(id)}`, z.undefined(), { method: 'DELETE' });
 }
 
 export const telemetryApi = { list: listTelemetry, create: createTelemetry, remove: deleteTelemetry };
