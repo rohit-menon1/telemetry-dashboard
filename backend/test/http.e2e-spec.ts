@@ -44,6 +44,17 @@ describe('HTTP edge cases (e2e)', () => {
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
+  it('lists every missing field for a POST with no body', async () => {
+    const res = await http().post('/telemetry').expect(400);
+    expect(res.body.error.details.map((d: { field: string }) => d.field)).toEqual([
+      'satelliteId',
+      'timestamp',
+      'altitude',
+      'velocity',
+      'status',
+    ]);
+  });
+
   it('returns 404 in the standard format for an unknown route', async () => {
     const res = await http().get('/nope').expect(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
