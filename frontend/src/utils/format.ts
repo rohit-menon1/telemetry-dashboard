@@ -11,8 +11,6 @@ export function formatLocal(iso: string): string {
 }
 
 function formatNumber(value: number, decimals: number): string {
-  if (value >= 1e9) return value.toExponential(2);
-  if (value < 0.5 * 10 ** -decimals) return value.toPrecision(2);
   return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
