@@ -35,7 +35,9 @@ describe('/telemetry (e2e)', () => {
         velocity: 7.66,
         status: 'healthy',
       });
-      expect(res.headers.location).toBe(`/telemetry/${res.body.id}`);
+      const resolve = (url: string) => new URL(res.headers.location, url).pathname;
+      expect(resolve('http://localhost:3000/telemetry')).toBe(`/telemetry/${res.body.id}`);
+      expect(resolve('http://localhost:8080/api/telemetry')).toBe(`/api/telemetry/${res.body.id}`);
     });
 
     it.each([

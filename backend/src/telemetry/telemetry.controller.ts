@@ -32,7 +32,8 @@ export class TelemetryController {
     @Res({ passthrough: true }) res: Response,
   ): TelemetryReading {
     const reading = this.telemetry.create(body);
-    res.location(`/telemetry/${reading.id}`);
+    // Relative, so it also works behind the proxy, where the path starts with /api.
+    res.location(`telemetry/${reading.id}`);
     return reading;
   }
 

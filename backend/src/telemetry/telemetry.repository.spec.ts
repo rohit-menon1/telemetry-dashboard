@@ -61,12 +61,18 @@ describe('TelemetryRepository', () => {
   });
 
   it('sorts by each allowed field in both directions', () => {
-    repo.insert(reading({ altitude: 500, velocity: 3 }));
-    repo.insert(reading({ altitude: 400, velocity: 9 }));
-    const alts = repo.list(query({ sortBy: 'altitude', order: 'asc' })).rows.map((r) => r.altitude);
-    const vels = repo.list(query({ sortBy: 'velocity', order: 'desc' })).rows.map((r) => r.velocity);
-    expect(alts).toEqual([400, 500]);
-    expect(vels).toEqual([9, 3]);
+    // Each field has its own order, so sorting by the wrong column can't pass.
+    repo.insert(reading({ id: 'a', altitude: 500, velocity: 9 }));
+    repo.insert(reading({ id: 'b', altitude: 400, velocity: 3 }));
+    repo.insert(reading({ id: 'c', altitude: 600, velocity: 6 }));
+    const ids = (sortBy: ListQuery['sortBy'], order: ListQuery['order']) =>
+      repo.list(query({ sortBy, order })).rows.map((r) => r.id);
+    expect(ids('timestamp', 'asc')).toEqual(['a', 'b', 'c']);
+    expect(ids('timestamp', 'desc')).toEqual(['c', 'b', 'a']);
+    expect(ids('altitude', 'asc')).toEqual(['b', 'a', 'c']);
+    expect(ids('altitude', 'desc')).toEqual(['c', 'a', 'b']);
+    expect(ids('velocity', 'asc')).toEqual(['b', 'c', 'a']);
+    expect(ids('velocity', 'desc')).toEqual(['a', 'c', 'b']);
   });
 
   it('keeps a stable order for equal values, so pages never repeat or skip rows', () => {
