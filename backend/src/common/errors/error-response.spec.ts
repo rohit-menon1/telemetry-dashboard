@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { toErrorResponse } from './error-response';
 
 describe('toErrorResponse', () => {
@@ -26,8 +26,11 @@ describe('toErrorResponse', () => {
       status: 500,
       body: { error: { code: 'INTERNAL_ERROR', message: 'Unexpected server error' } },
     });
-    expect(toErrorResponse(new InternalServerErrorException('db password wrong')).body.error.message).toBe(
-      'Unexpected server error',
-    );
+    for (const exception of [
+      new InternalServerErrorException('db password wrong'),
+      new HttpException('db password wrong', 500),
+    ]) {
+      expect(toErrorResponse(exception).body.error.message).toBe('Unexpected server error');
+    }
   });
 });

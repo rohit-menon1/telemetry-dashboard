@@ -37,5 +37,8 @@ export function toErrorResponse(exception: unknown): { status: number; body: Err
     };
   }
 
-  return { status, body: { error: { code: fallbackCode, message: String(response) } } };
+  return {
+    status,
+    body: { error: { code: fallbackCode, message: status >= 500 ? 'Unexpected server error' : String(response) } },
+  };
 }
