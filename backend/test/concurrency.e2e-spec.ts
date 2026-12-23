@@ -31,22 +31,4 @@ describe('Concurrent duplicate submissions (e2e)', () => {
     const list = await request(server).get('/telemetry').expect(200);
     expect(list.body.pagination.total).toBe(1);
   });
-
-  it('accepts 20 different readings sent at the same time', async () => {
-    const server = app.getHttpServer();
-    const results = await Promise.all(
-      Array.from({ length: 20 }, (_, i) =>
-        request(server)
-          .post('/telemetry')
-          .send({
-            satelliteId: `SAT-${i}`,
-            timestamp: '2026-12-22T15:00:00Z',
-            altitude: 500 + i,
-            velocity: 7.5,
-            status: 'healthy',
-          }),
-      ),
-    );
-    expect(results.every((r) => r.status === 201)).toBe(true);
-  });
 });

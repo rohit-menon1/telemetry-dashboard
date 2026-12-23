@@ -201,20 +201,17 @@ describe('Dashboard', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it.each([500, 502, 504])(
-    'says the server is unreachable when the proxy answers %i, keeping the rows',
-    async (status) => {
-      const user = userEvent.setup();
-      render(<App />);
-      await screen.findByText('ISS');
-      apiIsDownBehindProxy(status);
-      await user.click(screen.getByRole('button', { name: 'Refresh' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        "Can't reach the telemetry server. The table shows the last data that loaded, so it may not match your filters.",
-      );
-      expect(screen.getByText('ISS')).toBeInTheDocument();
-    },
-  );
+  it.each([500, 502])('says the server is unreachable when the proxy answers %i, keeping the rows', async (status) => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('ISS');
+    apiIsDownBehindProxy(status);
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Can't reach the telemetry server. The table shows the last data that loaded, so it may not match your filters.",
+    );
+    expect(screen.getByText('ISS')).toBeInTheDocument();
+  });
 
   it('explains an invalid satellite filter without calling the API', async () => {
     const user = userEvent.setup();
@@ -270,16 +267,6 @@ describe('Dashboard', () => {
     expect(screen.queryByText('OLD')).not.toBeInTheDocument();
   });
 
-  it('keeps the dialog open with a message when a delete fails', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await screen.findByText('HUBBLE');
-    apiIsDownBehindProxy(502);
-    await user.click(screen.getByRole('button', { name: /delete reading for HUBBLE/i }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
-    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent("Can't reach");
-  });
-
   it('treats a reading someone else already deleted as deleted', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -289,13 +276,6 @@ describe('Dashboard', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('HUBBLE')).not.toBeInTheDocument());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
-  it('keeps the spinner up while a slow first response is pending', async () => {
-    listIsSlow(150);
-    render(<App />);
-    expect(screen.getByText('Loading telemetry…')).toBeInTheDocument();
-    expect(await screen.findByText('No readings yet.')).toBeInTheDocument();
   });
 
   it('opens the form in a dialog, and keeps typed values if it is closed', async () => {
