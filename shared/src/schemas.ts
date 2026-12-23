@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidTimestamp, normalizeTimestamp } from './timestamp';
+import { isoTimestamp } from './timestamp';
 
 export const STATUSES = ['healthy', 'warning', 'critical'] as const;
 export type TelemetryStatus = (typeof STATUSES)[number];
@@ -29,10 +29,7 @@ export const statusSchema = z
 export const timestampSchema = z
   .string({ error: typeError('Timestamp', 'text') })
   .trim()
-  .refine(isValidTimestamp, {
-    message: 'Timestamp must be ISO 8601 with a timezone, e.g. 2026-12-22T14:03:22Z',
-  })
-  .transform(normalizeTimestamp);
+  .pipe(isoTimestamp);
 
 // No coercion: "400" is a client bug, not a number. z.number() also rejects 1e309, which parses as Infinity.
 const positiveNumber = (label: string) =>

@@ -74,7 +74,7 @@ Three things go beyond the spec's wording:
 ## Assumptions
 
 - Altitude is in km and velocity in km/s.
-- Timestamps follow RFC 3339, the common form of ISO 8601: full date and time, with seconds and a timezone. They're stored and shown in UTC, to the millisecond, so two readings from one satellite in the same millisecond count as duplicates.
+- Timestamps follow RFC 3339, the common form of ISO 8601: full date and time, with seconds and a timezone. They're stored and shown in UTC, to the millisecond (extra digits are cut, not rounded), so two readings from one satellite in the same millisecond count as duplicates.
 - Status is `healthy`, `warning` or `critical`.
 - Satellite IDs match in any letter case.
 - Timestamps in the future are accepted; there's no clock check.
