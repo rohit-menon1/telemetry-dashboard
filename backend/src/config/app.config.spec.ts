@@ -9,7 +9,11 @@ describe('loadConfig', () => {
     expect(loadConfig({ PORT: '8080', SEED: 'true' })).toEqual({ port: 8080, seed: true });
   });
 
-  it.each([[{ PORT: 'abc' }], [{ PORT: '70000' }], [{ SEED: 'yes' }]])('fails fast on %j', (env) => {
-    expect(() => loadConfig(env)).toThrow(/Invalid configuration/);
+  it.each([
+    [{ PORT: 'abc' }, 'PORT'],
+    [{ PORT: '70000' }, 'PORT'],
+    [{ SEED: 'yes' }, 'SEED'],
+  ])('fails fast on %j, naming the setting', (env, name) => {
+    expect(() => loadConfig(env)).toThrow(`Invalid configuration: ${name}`);
   });
 });
